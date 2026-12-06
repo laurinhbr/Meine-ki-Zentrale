@@ -1,0 +1,19 @@
+{
+  "name": "velocity-rush",
+  "version": "1.0.0",
+  "description": "Velocity Rush – browserbasiertes 3D-Zeitrennspiel mit realistischer Fahrzeugphysik",
+  "scripts": {
+    "test": "node tests/physics-test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module"
+}
