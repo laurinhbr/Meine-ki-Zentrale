@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Velocity Rush</title>
+<style>
+:root {
+  --accent: #ff5a2a; --accent2: #2fb0ff; --bg: rgba(12, 14, 19, 0.82); --line: rgba(255,255,255,0.09);
+  --text: #eef1f5; --muted: #9aa3b2; --gold: #f2c94c; --silver: #c3cad3; --bronze: #d08a4c;
+  --good: #3fd28b; --bad: #ff5c5c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px;
+  font-weight: 600; letter-spacing: 0.02em; transition: background .15s, transform .1s, border-color .15s; }
+.btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 8px 24px rgba(255,90,42,0.35); }
+.btn.primary:hover { background: #ff6f45; }
+.kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgba(255,255,255,0.25); border-bottom-width: 2px;
+  border-radius: 5px; font-size: 12px; text-align: center; color: #dfe4ea; background: rgba(255,255,255,0.05); }
+
+/* ---------------- Ladebildschirm ---------------- */
+#loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at center, #1a1f29 0%, #0b0d12 70%); z-index: 50; }
+.logo { font-size: 54px; font-weight: 900; font-style: italic; letter-spacing: -0.02em; line-height: 1; }
+.logo span { color: var(--accent); }
+.bar { width: 260px; height: 4px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.bar > div { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+#loadText { color: var(--muted); font-size: 14px; }
+
+/* ---------------- Menü ---------------- */
+#menu { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: minmax(380px, 460px) 1fr; pointer-events: none; }
+#menu .side { pointer-events: auto; background: linear-gradient(90deg, rgba(10,12,16,0.96) 0%, rgba(10,12,16,0.88) 85%, rgba(10,12,16,0) 100%);
+  padding: 34px 34px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+#menu .logo { font-size: 44px; }
+.subtitle { color: var(--muted); font-size: 14px; margin-top: -8px; }
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin: 6px 0 -6px; }
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.card { display: grid; grid-template-columns: 132px 1fr; gap: 12px; align-items: center; padding: 8px; border-radius: 12px;
+  border: 1px solid var(--line); background: rgba(255,255,255,0.03); cursor: pointer; transition: border-color .15s, background .15s; text-align: left; }
+.card:hover { background: rgba(255,255,255,0.07); }
+.card.selected { border-color: var(--accent); background: rgba(255,90,42,0.1); }
+.card img, .card canvas { width: 132px; height: 74px; border-radius: 8px; object-fit: cover; background: #151920; display: block; }
+.card .name { font-weight: 800; font-style: italic; font-size: 17px; }
+.card .tag { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.card .best { font-size: 12.5px; margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+.medal { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25); }
+.medal.gold { background: var(--gold); } .medal.silver { background: var(--silver); } .medal.bronze { background: var(--bronze); } .medal.none { background: #3a404a; }
+.start-row { display: flex; gap: 10px; margin-top: 4px; }
+.start-row .btn.primary { flex: 1; font-size: 17px; padding: 14px; }
+.menu-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.menu-links .btn { padding: 8px 12px; font-size: 13px; }
+#menu .stage { position: relative; pointer-events: none; }
+#carInfo { position: absolute; right: 36px; bottom: 34px; width: min(440px, 44vw); padding: 18px 20px; border-radius: 14px;
+  background: var(--bg); border: 1px solid var(--line); backdrop-filter: blur(8px); pointer-events: auto; }
+#carInfo h2 { margin: 0; font-size: 28px; font-style: italic; font-weight: 900; }
+#carInfo .layout { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+#carInfo p { color: #c9d0da; font-size: 14px; line-height: 1.45; margin: 8px 0 12px; }
+.specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.spec { background: rgba(255,255,255,0.04); border-radius: 9px; padding: 8px 10px; }
+.spec b { display: block; font-size: 17px; }
+.spec span { color: var(--muted); font-size: 11.5px; }
+.statbars { margin-top: 12px; display: grid; gap: 6px; }
+.statbar { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.statbar .track { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.statbar .fill { height: 100%; background: linear-gradient(90deg, var(--accent), #ffb347); border-radius: 4px; }
+
+/* ---------------- Panels (Pause, Ziel, Einstellungen, Hilfe) ---------------- */
+.overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(6,8,12,0.55); backdrop-filter: blur(4px); }
+.panel { background: rgba(14,17,23,0.95); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; min-width: 340px; max-width: min(720px, 92vw);
+  max-height: 90vh; overflow-y: auto; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
+.panel h2 { margin: 0 0 14px; font-size: 28px; font-style: italic; font-weight: 900; }
+.panel .col { display: flex; flex-direction: column; gap: 10px; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.setting .label b { display: block; }
+.setting .label small { color: var(--muted); }
+.toggle { width: 46px; height: 26px; border-radius: 13px; background: #3a404a; position: relative; border: none; flex: none; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.toggle.on { background: var(--accent); }
+.toggle.on::after { left: 23px; }
+select, input[type=range] { accent-color: var(--accent); }
+select { background: #1b2029; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.help-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; align-items: center; }
+.result-time { font-size: 56px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; line-height: 1; }
+.result-medal { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 12px 0 6px; }
+.result-medal .medal { width: 22px; height: 22px; }
+.result-pb { color: var(--good); font-weight: 700; }
+table.splits { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-variant-numeric: tabular-nums; font-size: 14px; }
+table.splits td { padding: 5px 4px; border-bottom: 1px solid var(--line); }
+table.splits td:last-child { text-align: right; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------------- HUD ---------------- */
+#hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; font-variant-numeric: tabular-nums; }
+#hudTop { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); text-align: center; }
+#timer { font-size: 40px; font-weight: 800; font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,0.5); letter-spacing: 0.01em; }
+#delta { font-size: 20px; font-weight: 800; height: 26px; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+#cpInfo { display: inline-flex; gap: 14px; padding: 5px 12px; border-radius: 20px; background: rgba(10,12,16,0.55); font-size: 13px; color: #dde3ea; }
+#hudLeft { position: absolute; top: 16px; left: 18px; padding: 10px 14px; border-radius: 12px; background: rgba(10,12,16,0.5); font-size: 13px; line-height: 1.5; }
+#hudLeft b { font-size: 15px; font-style: italic; }
+#medalTargets { display: flex; gap: 10px; margin-top: 4px; }
+#hudRight { position: absolute; top: 16px; right: 18px; text-align: right; font-size: 12.5px; color: #c8ced8; line-height: 1.7; padding: 8px 12px; border-radius: 12px; background: rgba(10,12,16,0.45); }
+#gauge { position: absolute; right: 18px; bottom: 14px; width: 240px; height: 240px; }
+#lamps { position: absolute; right: 270px; bottom: 26px; display: flex; flex-direction: column; gap: 6px; }
+.lamp { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.35); background: rgba(10,12,16,0.5); text-align: center; }
+.lamp.on { color: #111; background: #ffb020; border-color: #ffb020; }
+.lamp.off { text-decoration: line-through; }
+#countdown { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-size: 140px; font-weight: 900; font-style: italic;
+  text-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+#toast { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: rgba(10,12,16,0.7);
+  font-weight: 700; font-size: 18px; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+#toast.show { opacity: 1; }
+#hint { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 12.5px; color: rgba(255,255,255,0.7); background: rgba(10,12,16,0.45); padding: 6px 12px; border-radius: 10px; }
+#telemetry { position: absolute; left: 14px; bottom: 14px; width: 360px; height: 470px; border-radius: 14px; background: rgba(8,10,14,0.72); border: 1px solid var(--line); }
+#measure { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); font-size: 14px; background: rgba(10,12,16,0.55); padding: 6px 14px; border-radius: 10px; }
+
+/* Touch-Steuerung */
+#touch { position: fixed; inset: auto 0 0 0; height: 46vh; z-index: 12; pointer-events: none; }
+#touch .tb { position: absolute; bottom: 22px; width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25);
+  pointer-events: auto; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; touch-action: none; }
+#touch .tb.active { background: rgba(255,90,42,0.45); }
+#tLeft { left: 20px; } #tRight { left: 124px; } #tGas { right: 20px; width: 104px !important; height: 104px !important; } #tBrake { right: 136px; } #tHand { right: 60px; bottom: 140px !important; width: 70px !important; height: 70px !important; }
+#tPause { position: fixed !important; top: 12px; right: 12px; bottom: auto !important; width: 52px !important; height: 52px !important; }
+
+@media (max-width: 900px) {
+  #menu { grid-template-columns: 1fr; }
+  #menu .stage { display: none; }
+  #telemetry { transform: scale(0.75); transform-origin: left bottom; }
+  #gauge { width: 180px; height: 180px; bottom: 120px; }
+  #lamps { right: 205px; bottom: 130px; }
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="loading">
+  <div class="logo">VELOCITY<span>RUSH</span></div>
+  <div class="bar"><div id="loadBar"></div></div>
+  <div id="loadText">Lade Physik-Engine …</div>
+</div>
+
+<div id="menu" class="hidden">
+  <div class="side">
+    <div>
+      <div class="logo">VELOCITY<span>RUSH</span></div>
+      <div class="subtitle">Zeitfahren mit echter Fahrphysik</div>
+    </div>
+    <div class="section-title">Fahrzeug</div>
+    <div class="cards" id="carCards"></div>
+    <div class="section-title">Strecke</div>
+    <div class="cards" id="trackCards"></div>
+    <div class="start-row">
+      <button class="btn primary" id="btnStart">Losfahren</button>
+    </div>
+    <div class="menu-links">
+      <button class="btn" id="btnSettings">Einstellungen</button>
+      <button class="btn" id="btnHelp">Steuerung</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div id="carInfo"></div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="hudTop">
+    <div id="timer">0:00.000</div>
+    <div id="delta"></div>
+    <div id="cpInfo"></div>
+  </div>
+  <div id="hudLeft"></div>
+  <div id="hudRight">
+    <div><span class="kbd">R</span> Neustart · <span class="kbd">Enter</span> Checkpoint</div>
+    <div><span class="kbd">C</span> Kamera · <span class="kbd">T</span> Telemetrie · <span class="kbd">Esc</span> Pause</div>
+  </div>
+  <div id="measure" class="hidden"></div>
+  <div id="countdown"></div>
+  <div id="toast"></div>
+  <div id="lamps">
+    <div class="lamp" id="lampTcs">TCS</div>
+    <div class="lamp" id="lampAbs">ABS</div>
+    <div class="lamp" id="lampHb">HANDBR.</div>
+  </div>
+  <canvas id="gauge" width="480" height="480"></canvas>
+  <canvas id="telemetry" class="hidden" width="720" height="940"></canvas>
+</div>
+
+<div id="touch" class="hidden">
+  <div class="tb" id="tLeft">◀</div>
+  <div class="tb" id="tRight">▶</div>
+  <div class="tb" id="tBrake">BREMSE</div>
+  <div class="tb" id="tGas">GAS</div>
+  <div class="tb" id="tHand">HB</div>
+  <div class="tb" id="tPause">II</div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel col" style="min-width:320px">
+    <h2>Pause</h2>
+    <button class="btn primary" data-act="resume">Weiterfahren</button>
+    <button class="btn" data-act="restart">Neustart</button>
+    <button class="btn" data-act="settings">Einstellungen</button>
+    <button class="btn" data-act="help">Steuerung</button>
+    <button class="btn" data-act="menu">Hauptmenü</button>
+  </div>
+</div>
+
+<div id="finish" class="overlay hidden">
+  <div class="panel" style="min-width:420px">
+    <div class="section-title" style="margin:0 0 8px">Ziel erreicht</div>
+    <div class="result-time" id="resTime"></div>
+    <div class="result-medal" id="resMedal"></div>
+    <div id="resPb"></div>
+    <table class="splits" id="resSplits"></table>
+    <div class="row">
+      <button class="btn primary" data-act="restart">Nochmal <span class="kbd">R</span></button>
+      <button class="btn" data-act="menu">Hauptmenü</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div class="panel" style="min-width:460px">
+    <h2>Einstellungen</h2>
+    <div id="settingsList"></div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" data-act="close">Fertig</button></div>
+  </div>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="panel" style="min-width:460px">
+    <h2>Steuerung</h2>
+    <div class="help-grid">
+      <span><span class="kbd">W</span> / <span class="kbd">↑</span></span><span>Gas</span>
+      <span><span class="kbd">S</span> / <span class="kbd">↓</span></span><span>Bremse · im Stand: Rückwärtsgang</span>
+      <span><span class="kbd">A</span> <span class="kbd">D</span> / <span class="kbd">←</span> <span class="kbd">→</span></span><span>Lenken (Lenkwinkel wird mit dem Tempo kleiner)</span>
+      <span><span class="kbd">Leertaste</span></span><span>Handbremse</span>
+      <span><span class="kbd">R</span></span><span>Sofort-Neustart</span>
+      <span><span class="kbd">Enter</span> / <span class="kbd">⌫</span></span><span>Zurück zum letzten Checkpoint (Zeit läuft weiter)</span>
+      <span><span class="kbd">C</span></span><span>Kamera wechseln (Verfolger, weit, Motorhaube, Cockpit)</span>
+      <span><span class="kbd">T</span></span><span>Telemetrie ein/aus (G-Kräfte, Radlasten, Schlupf, Federweg)</span>
+      <span><span class="kbd">M</span></span><span>Ton aus/an</span>
+      <span><span class="kbd">Esc</span> / <span class="kbd">P</span></span><span>Pause</span>
+      <span>Gamepad</span><span>RT Gas · LT Bremse · linker Stick Lenken · A Handbremse · Y Kamera · Back Neustart · B Checkpoint</span>
+    </div>
+    <p style="color:var(--muted);font-size:13.5px;line-height:1.5;margin-top:16px">Tipp: Sanft bremsen, bevor du einlenkst. Mit zu viel Gas in der Kurve bricht beim Hecktriebler das Heck aus – die Traktionskontrolle (TCS) hilft, lässt sich aber abschalten.</p>
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="close">Verstanden</button></div>
+  </div>
+</div>
+
+<script>/*BUNDLE*/</script>
+</body>
+</html>
